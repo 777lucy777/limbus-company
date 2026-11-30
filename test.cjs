@@ -1,0 +1,13 @@
+const E=require('./engine.js'),assert=require('node:assert/strict');let s=E.defaults();let k=0;const test=(name,fn)=>{fn();k++;console.log('PASS',name)};
+test('KST 06 reset',()=>{assert.equal(E.dayKey(Date.parse('2026-11-30T05:59:00+09:00')),'2026-11-29');assert.equal(E.dayKey(Date.parse('2026-11-30T06:00:00+09:00')),'2026-11-30')});
+test('Thursday reset',()=>assert.equal(E.weekKey('2026-11-30'),'2026-11-26'));
+test('shared boxes not duplicated',()=>{s=E.defaults();s.boxes=200;s.goals=[{id:'a',sinner:'로쟈',cost:400},{id:'b',sinner:'파우스트',cost:400}];assert.equal(E.allocate(s).result[1].covered,0)});
+test('same sinner leftover',()=>{s.boxes=1;s.shards['로쟈']=149;s.goals=[{id:'a',sinner:'로쟈',cost:150},{id:'b',sinner:'로쟈',cost:150}];assert.equal(E.allocate(s).result[1].covered,1)});
+test('EX partial XP',()=>{s=E.defaults();s.xp=6;E.reward(s,225);assert.equal(s.level,143);assert.equal(s.xp,1);assert.equal(s.boxes,69)});
+test('normal track crossover',()=>{s=E.defaults();s.level=119;s.track='120:10';E.reward(s,20);assert.equal(s.boxes,13)});
+test('hard full weekly + missions',()=>{s=E.defaults();s.runs=0;let r=E.simulate(s,{days:1});assert.equal(r.final.level,145);assert.equal(r.final.xp,5);assert.equal(r.final.modules,18)});
+test('split bonus total',()=>{s=E.defaults();s.runs=0;s.mode='split';s.dailyPlan=false;s.weeklyPlan=false;let r=E.simulate(s,{days:3,start:'2026-11-30'});assert.equal(r.final.level,145);assert.equal(r.final.modules,18)});
+test('weekly refresh',()=>{s=E.defaults();s.runs=0;s.bonus=0;s.dailyPlan=false;s.weeklyPlan=false;let r=E.simulate(s,{days:2,start:'2026-12-02'});assert.equal(r.rows[0].exp,0);assert.equal(r.rows[1].exp,225)});
+test('deadline search',()=>{s=E.defaults();s.dailyPlan=false;s.weeklyPlan=false;s.mode='none';s.goals=[{id:'a',sinner:'로쟈',cost:150}];let start='2026-11-30';assert.equal(E.deadlinePlan(s,start,2,start).runs,9)});
+test('season cutoff',()=>{s.seasonEnd='2026-12-01';assert.equal(E.simulate(s,{days:3,start:'2026-11-30'}).rows.length,1)});
+console.log(`${k} tests passed`);
